@@ -1,0 +1,38 @@
+﻿@model List<MilitaryRole>
+@{
+    ViewData["Title"] = "תפקידים מתאימים";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="mb-1" style="color: var(--berry);">התפקידים המתאימים לך, @ViewBag.CandidateName</h2>
+            <p class="mb-0">לחצי על כל תפקיד כדי לצפות בפרטים המלאים שלו:</p>
+        </div>
+        <a asp-action="Questionnaire" asp-route-id="@ViewBag.CandidateId" class="btn btn-outline-primary rounded-pill">
+            עדכון הנתונים שלי בשאלון
+        </a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">לא נמצאו תפקידים שתואמים כרגע לכל הנתונים שבחרת. נסי לעדכן את הציונים או מילות המפתח.</div>
+        <a asp-action="Questionnaire" asp-route-id="@ViewBag.CandidateId" class="btn btn-primary rounded-pill">חזרה לשאלון</a>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var role in Model)
+            {
+                <a asp-action="RoleDetails" asp-route-id="@role.Id" asp-route-candidateId="@ViewBag.CandidateId"
+                   class="list-group-item list-group-item-action mb-2 shadow-sm rounded-3" style="border-color: var(--petal);">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1" style="color: var(--raspberry);">@role.RoleName</h5>
+                        <small>@role.Corps?.Name</small>
+                    </div>
+                    <p class="mb-1">@role.Description</p>
+                </a>
+            }
+        </div>
+    }
+</div>

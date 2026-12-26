@@ -1,0 +1,94 @@
+@model Candidate
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>Candidate</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            <div class="form-group">
+                <label asp-for="FullName" class="control-label"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Dapar" class="control-label"></label>
+                <input asp-for="Dapar" class="form-control" />
+                <span asp-validation-for="Dapar" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="InstructionScore" class="control-label"></label>
+                <input asp-for="InstructionScore" class="form-control" />
+                <span asp-validation-for="InstructionScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="PeopleCareScore" class="control-label"></label>
+                <input asp-for="PeopleCareScore" class="form-control" />
+                <span asp-validation-for="PeopleCareScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="TechnicalActionScore" class="control-label"></label>
+                <input asp-for="TechnicalActionScore" class="form-control" />
+                <span asp-validation-for="TechnicalActionScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ManagementOrgScore" class="control-label"></label>
+                <input asp-for="ManagementOrgScore" class="form-control" />
+                <span asp-validation-for="ManagementOrgScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="InfoProcessingScore" class="control-label"></label>
+                <input asp-for="InfoProcessingScore" class="form-control" />
+                <span asp-validation-for="InfoProcessingScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CommandScore" class="control-label"></label>
+                <input asp-for="CommandScore" class="form-control" />
+                <span asp-validation-for="CommandScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="TeamworkScore" class="control-label"></label>
+                <input asp-for="TeamworkScore" class="form-control" />
+                <span asp-validation-for="TeamworkScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="PersistenceScore" class="control-label"></label>
+                <input asp-for="PersistenceScore" class="form-control" />
+                <span asp-validation-for="PersistenceScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FrameworkBehaviorScore" class="control-label"></label>
+                <input asp-for="FrameworkBehaviorScore" class="form-control" />
+                <span asp-validation-for="FrameworkBehaviorScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="MaturityScore" class="control-label"></label>
+                <input asp-for="MaturityScore" class="form-control" />
+                <span asp-validation-for="MaturityScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SpatialPerceptionScore" class="control-label"></label>
+                <input asp-for="SpatialPerceptionScore" class="form-control" />
+                <span asp-validation-for="SpatialPerceptionScore" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,39 @@
+﻿@{
+    ViewData["Title"] = "דף הבית";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card shadow-sm p-4 rounded-4" style="border-color: var(--petal); background-color: var(--snow);">
+            <h2 class="text-center mb-3 fw-bold" style="color: var(--berry);">ברוכה הבאה לשיבוץ פיצוץ</h2>
+            <p class="text-center mb-4">כדי למצוא את התפקידים המתאימים לך ביותר, בואי נתחיל ביצירת המשתמש שלך:</p>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">@ViewBag.Error</div>
+            }
+
+            <form asp-action="Index" method="post">
+                <div class="mb-3">
+                    <label for="fullName" class="form-label fw-bold">שם מלא</label>
+                    <input type="text" id="fullName" name="fullName" class="form-control rounded-pill" placeholder="הכניסי את שמך..." required />
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input class="form-check-input" type="checkbox" name="isAuthorized" value="true" id="isAuthorizedCheck"
+                           onchange="document.getElementById('passwordBox').style.display = this.checked ? 'block' : 'none';">
+                    <label class="form-check-label" for="isAuthorizedCheck">
+                        אני משתמש/ת מורשה (מענה על שאלות)
+                    </label>
+                </div>
+
+                <div class="mb-3" id="passwordBox" style="display: none;">
+                    <label for="adminPassword" class="form-label fw-bold">סיסמת מורשה</label>
+                    <input type="password" id="adminPassword" name="adminPassword" class="form-control rounded-pill" placeholder="הזיני סיסמה..." />
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 rounded-pill">המשך לשאלון ההתאמה</button>
+            </form>
+        </div>
+    </div>
+</div>

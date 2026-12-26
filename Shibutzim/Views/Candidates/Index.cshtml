@@ -1,0 +1,107 @@
+@model IEnumerable<Candidate>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.FullName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Dapar)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.InstructionScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PeopleCareScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.TechnicalActionScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ManagementOrgScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.InfoProcessingScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CommandScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.TeamworkScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PersistenceScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FrameworkBehaviorScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.MaturityScore)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SpatialPerceptionScore)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.FullName)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Dapar)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.InstructionScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PeopleCareScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.TechnicalActionScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ManagementOrgScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.InfoProcessingScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CommandScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.TeamworkScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PersistenceScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FrameworkBehaviorScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.MaturityScore)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.SpatialPerceptionScore)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

@@ -1,0 +1,70 @@
+:root {
+    --mahogany: #250209;
+    --raspberry: #89235B;
+    --berry: #BA006D;
+    --petal: #FFCAE4;
+    --snow: #FFF3F2;
+    --icy-blue: #D9EAFE;
+}
+
+body {
+    background-color: var(--snow);
+    color: var(--mahogany);
+    direction: rtl;
+    text-align: right;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.navbar {
+    background-color: var(--mahogany) !important;
+    border-bottom: 3px solid var(--berry);
+}
+
+    .navbar .navbar-brand,
+    .navbar .nav-link {
+        color: var(--snow) !important;
+    }
+
+        .navbar .nav-link:hover {
+            color: var(--petal) !important;
+        }
+
+.btn-primary {
+    background-color: var(--berry);
+    border-color: var(--berry);
+    color: var(--snow);
+}
+
+    .btn-primary:hover {
+        background-color: var(--raspberry);
+        border-color: var(--raspberry);
+        color: var(--snow);
+    }
+
+.table {
+    background-color: var(--snow);
+    border: 1px solid var(--petal);
+}
+
+    .table thead {
+        background-color: var(--icy-blue);
+        color: var(--mahogany);
+    }
+
+a {
+    color: var(--raspberry);
+}
+
+    a:hover {
+        color: var(--berry);
+    }
+
+.footer {
+    background-color: var(--icy-blue);
+    color: var(--mahogany);
+    border-top: 1px solid var(--petal);
+}
+.footer {
+    position: static !important;
+    margin-top: 2rem;
+}
