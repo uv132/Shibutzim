@@ -55,7 +55,12 @@ namespace Shibutzim.Controllers
                 _context.Candidates.Add(candidate);
                 await _context.SaveChangesAsync();
             }
-            else if (candidate.Dapar > 0)
+
+            // שמירת פרטי המשתמש ב-Session כדי שאייקון המעטפה יעבוד גם למשתמש רגיל
+            HttpContext.Session.SetInt32("CandidateId", candidate.Id);
+            HttpContext.Session.SetString("CandidateName", candidate.FullName);
+
+            if (candidate.Dapar > 0)
             {
                 return RedirectToAction(nameof(Results), new { id = candidate.Id });
             }
@@ -106,6 +111,27 @@ namespace Shibutzim.Controllers
                 var keywords = await _context.Keywords
                     .Where(k => selectedKeywordIds.Contains(k.Id))
                     .ToListAsync();
+
+                // בדיקת זוגות סותרים בצד השרת
+                var conflictingPairs = new List<(string WordA, string WordB)>
+                {
+                    ("שטח", "משרד"),
+                    ("יומיות", "בסיס סגור"),
+                    ("עבודה פיזית", "מול מחשב"),
+                    ("עבודת צוות", "עבודה עצמאית")
+                };
+
+                var selectedWords = keywords.Select(k => k.Word.Trim()).ToList();
+                foreach (var pair in conflictingPairs)
+                {
+                    if (selectedWords.Contains(pair.WordA) && selectedWords.Contains(pair.WordB))
+                    {
+                        ModelState.AddModelError("", $"לא ניתן לבחור יחד את מילות המפתח \"{pair.WordA}\" ו-\"{pair.WordB}\".");
+                        ViewBag.Keywords = await _context.Keywords.ToListAsync();
+                        return View(candidate);
+                    }
+                }
+
                 candidate.SelectedKeywords.AddRange(keywords);
             }
 
@@ -162,97 +188,21 @@ namespace Shibutzim.Controllers
 
             if (role == null) return NotFound();
 
-            ViewBag.CandidateId = candidateId;
+            ViewBag.CandidateId = candidateId ?? HttpContext.Session.GetInt32("CandidateId");
             ViewBag.IsAuthorized = HttpContext.Session.GetString("IsAuthorized") == "true";
 
-            if (candidateId.HasValue)
+            if (ViewBag.CandidateId != null)
             {
-                var candidate = await _context.Candidates.FindAsync(candidateId.Value);
+                var candidate = await _context.Candidates.FindAsync((int)ViewBag.CandidateId);
                 ViewBag.CandidateName = candidate?.FullName;
             }
 
-            ViewBag.AnsweredQuestions = await _context.RoleQuestions
-                .Where(q => q.MilitaryRoleId == id && !string.IsNullOrEmpty(q.AnswerText))
-                .OrderByDescending(q => q.CreatedAt)
-                .ToListAsync();
-
             ViewBag.PendingQuestions = await _context.RoleQuestions
-                .Where(q => q.MilitaryRoleId == id && string.IsNullOrEmpty(q.AnswerText))
+                .Where(q => q.MilitaryRoleId == id && (q.AnswerText == null || q.AnswerText.Trim() == ""))
                 .OrderByDescending(q => q.CreatedAt)
                 .ToListAsync();
 
             return View(role);
-        }
-
-        // 5. שליחת שאלה חדשה (שולף שם אמיתי מה-DB כדי שלא ניתן יהיה לזייף)
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AskQuestion(int roleId, int? candidateId, string questionText, bool isAnonymous = false)
-        {
-            if (!string.IsNullOrWhiteSpace(questionText))
-            {
-                string? realName = null;
-                if (!isAnonymous && candidateId.HasValue)
-                {
-                    var candidate = await _context.Candidates.FindAsync(candidateId.Value);
-                    realName = candidate?.FullName;
-                }
-
-                var question = new RoleQuestion
-                {
-                    MilitaryRoleId = roleId,
-                    QuestionText = questionText.Trim(),
-                    IsAnonymous = isAnonymous,
-                    AskerName = isAnonymous ? null : realName,
-                    CreatedAt = DateTime.Now
-                };
-
-                _context.RoleQuestions.Add(question);
-                await _context.SaveChangesAsync();
-                TempData["QuestionMessage"] = "השאלה נשלחה בהצלחה ותפורסם לאחר מענה!";
-            }
-
-            return RedirectToAction(nameof(RoleDetails), new { id = roleId, candidateId });
-        }
-
-        // 6. מענה על שאלה (למורשים בלבד לפי Session)
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AnswerQuestion(int questionId, int roleId, int? candidateId, string answerText)
-        {
-            if (HttpContext.Session.GetString("IsAuthorized") != "true")
-            {
-                TempData["AdminError"] = "רק משתמש מורשה יכול לענות על שאלות.";
-                return RedirectToAction(nameof(RoleDetails), new { id = roleId, candidateId });
-            }
-
-            var question = await _context.RoleQuestions.FindAsync(questionId);
-            if (question != null && !string.IsNullOrWhiteSpace(answerText))
-            {
-                question.AnswerText = answerText.Trim();
-                await _context.SaveChangesAsync();
-                TempData["QuestionMessage"] = "התשובה פורסמה בהצלחה!";
-            }
-
-            return RedirectToAction(nameof(RoleDetails), new { id = roleId, candidateId });
-        }
-
-        // 7. אינבוקס למורשים - כל השאלות הממתינות למענה מכל התפקידים
-        [HttpGet]
-        public async Task<IActionResult> Inbox()
-        {
-            if (HttpContext.Session.GetString("IsAuthorized") != "true")
-            {
-                return RedirectToAction(nameof(Index));
-            }
-
-            var pendingQuestions = await _context.RoleQuestions
-                .Include(q => q.MilitaryRole)
-                .Where(q => string.IsNullOrEmpty(q.AnswerText))
-                .OrderByDescending(q => q.CreatedAt)
-                .ToListAsync();
-
-            return View(pendingQuestions);
         }
     }
 }

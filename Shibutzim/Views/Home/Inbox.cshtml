@@ -1,0 +1,86 @@
+﻿@using Shibutzim.Data
+@model List<RoleQuestion>
+@{
+    bool isAuthorized = ViewBag.IsAuthorized == true;
+    ViewData["Title"] = isAuthorized ? "אינבוקס מורשה" : "התשובות שלי";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="color: var(--berry);">
+            @(isAuthorized ? $"שאלות הממתינות למענה ({Model.Count})" : $"שאלות שלך שנענו ({Model.Count})")
+        </h2>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary rounded-pill btn-sm">
+            חזרה לדף הבית
+        </a>
+    </div>
+
+    @if (TempData["QuestionMessage"] != null)
+    {
+        <div class="alert alert-success rounded-3">@TempData["QuestionMessage"]</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-success rounded-4 p-4 text-center">
+            @if (isAuthorized)
+            {
+                <h5>אין כרגע שאלות הממתינות למענה! 🎉</h5>
+                <p class="mb-0 text-muted">כל השאלות נענו.</p>
+            }
+            else
+            {
+                <h5>עדיין אין לך תשובות חדשות.</h5>
+                <p class="mb-0 text-muted">ברגע שמורשה יענה על שאלה שלך, התשובה תופיע כאן!</p>
+            }
+        </div>
+    }
+    else
+    {
+        @foreach (var q in Model)
+        {
+            <div class="card mb-3 shadow-sm p-3 rounded-4" style="border-color: var(--petal);">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <span class="badge" style="background-color: var(--icy-blue); color: var(--mahogany);">
+                        תפקיד: @(q.MilitaryRole?.RoleName ?? "ללא תפקיד")
+                    </span>
+                    <small class="text-muted">
+                        @if (isAuthorized)
+                        {
+                            <span>נשאל ע"י: @(q.IsAnonymous || string.IsNullOrEmpty(q.AskerName) ? "אנונימית" : q.AskerName) • </span>
+                        }
+                        @q.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                    </small>
+                </div>
+
+                <p class="fw-bold mb-2">שאלה: @q.QuestionText</p>
+
+                @if (!isAuthorized && !string.IsNullOrEmpty(q.AnswerText))
+                {
+                    <div class="p-3 rounded-3 mb-3" style="background-color: #f8f9fa; border-right: 4px solid var(--berry, #b5179e);">
+                        <strong>תשובת המורשה:</strong> @q.AnswerText
+                    </div>
+                }
+
+                <div class="d-flex gap-2">
+                    <a asp-controller="Home" asp-action="RoleDetails" asp-route-id="@q.MilitaryRoleId"
+                       class="btn btn-sm btn-primary rounded-pill px-3">
+                        @(isAuthorized ? "מעבר לתפקיד למענה" : "מעבר לדף התפקיד")
+                    </a>
+
+                    @if (isAuthorized)
+                    {
+                        <form asp-controller="Home" asp-action="DeleteQuestion" method="post" class="d-inline"
+                              onsubmit="return confirm('בטוחה שאת רוצה למחוק את השאלה הזו?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="questionId" value="@q.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                מחק שאלה
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>

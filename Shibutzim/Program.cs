@@ -19,21 +19,43 @@ using (var scope = app.Services.CreateScope())
     context.Database.Migrate();
 
     // 1. מילות מפתח
-    if (!context.Keywords.Any())
+    // 1. מילות מפתח (מוסיף אוטומטית רק את אלו שעדיין לא קיימות במסד הנתונים)
+    var allKeywords = new[]
     {
-        context.Keywords.AddRange(
-            new Keyword { Word = "שטח" },
-            new Keyword { Word = "אתגר" },
-            new Keyword { Word = "פקידות" },
-            new Keyword { Word = "פיקוד" },
-            new Keyword { Word = "לוחמה" },
-            new Keyword { Word = "טכנולוגיה" },
-            new Keyword { Word = "הדרכה" },
-            new Keyword { Word = "עבודה עם אנשים" },
-            new Keyword { Word = "ארגון וניהול" },
-            new Keyword { Word = "מודיעין" },
-            new Keyword { Word = "משרד" }
-        );
+        // מילות מפתח קיימות
+        "שטח",
+        "אתגר",
+        "פקידות",
+        "פיקוד",
+        "לוחמה",
+        "טכנולוגיה",
+        "הדרכה",
+        "עבודה עם אנשים",
+        "ארגון וניהול",
+        "מודיעין",
+        "משרד",
+
+        // מילות מפתח חדשות (כולל זוגות סותרים)
+        "יומיות",
+        "בסיס סגור",
+        "עבודה פיזית",
+        "מול מחשב",
+        "עבודת צוות",
+        "עבודה עצמאית",
+        "רפואה וטיפול",
+        "יצירתיות ותקשורת",
+        "שפות זרות"
+    };
+
+    var existingWords = context.Keywords.Select(k => k.Word).ToHashSet();
+    var newKeywords = allKeywords
+        .Where(w => !existingWords.Contains(w))
+        .Select(w => new Keyword { Word = w })
+        .ToList();
+
+    if (newKeywords.Any())
+    {
+        context.Keywords.AddRange(newKeywords);
         context.SaveChanges();
     }
 

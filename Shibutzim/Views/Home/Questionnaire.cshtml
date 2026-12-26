@@ -10,6 +10,8 @@
     <p class="mb-4">המערכת תתאים לך תפקידים לפי הדפ"ר, מילות המפתח ו-11 ציוני יום המאה (1 עד 5).</p>
 
     <form asp-action="Questionnaire" asp-route-id="@Model.Id" method="post" class="card p-4 shadow-sm" style="border-color: var(--petal);">
+        @Html.ValidationSummary(false, "", new { @class = "alert alert-danger rounded-3" })
+
         <!-- קריטריון 1: דפ"ר -->
         <h4 class="mb-3" style="color: var(--raspberry);">1. ציון דפ"ר</h4>
         <div class="mb-4 col-md-3">
@@ -29,7 +31,8 @@
             @foreach (var kw in keywords)
             {
                 <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="selectedKeywordIds" value="@kw.Id" id="kw_@kw.Id"
+                    <input class="form-check-input keyword-checkbox" type="checkbox" name="selectedKeywordIds"
+                           value="@kw.Id" id="kw_@kw.Id" data-word="@kw.Word"
                     @(selectedIds.Contains(kw.Id) ? "checked" : "") />
                     <label class="form-check-label" for="kw_@kw.Id">@kw.Word</label>
                 </div>
@@ -64,19 +67,68 @@
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             const form = document.querySelector("form");
-            if (!form) return;
-
-            form.addEventListener("keydown", function(e) {
-                if (e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "TEXTAREA") {
-                    e.preventDefault();
-                    const inputs = Array.from(form.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([disabled]), select:not([disabled])'));
-                    const index = inputs.indexOf(e.target);
-                    if (index > -1 && index < inputs.length - 1) {
-                        inputs[index + 1].focus();
-                        if (inputs[index + 1].select) inputs[index + 1].select();
+            if (form) {
+                form.addEventListener("keydown", function(e) {
+                    if (e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "TEXTAREA") {
+                        e.preventDefault();
+                        const inputs = Array.from(form.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([disabled]), select:not([disabled])'));
+                        const index = inputs.indexOf(e.target);
+                        if (index > -1 && index < inputs.length - 1) {
+                            inputs[index + 1].focus();
+                            if (inputs[index + 1].select) inputs[index + 1].select();
+                        }
                     }
-                }
-            });
+                });
+            }
+
+            // מילות מפתח סותרות
+            const conflictingPairs = [
+                ["שטח", "משרד"],
+                ["יומיות", "בסיס סגור"],
+                ["עבודה פיזית", "מול מחשב"],
+                ["עבודת צוות", "עבודה עצמאית"]
+            ];
+
+            const checkboxes = document.querySelectorAll('.keyword-checkbox');
+
+            function updateConflicts() {
+                checkboxes.forEach(cb => {
+                    cb.disabled = false;
+                    const label = document.querySelector(`label[for="${cb.id}"]`);
+                    if (label) {
+                        label.classList.remove('text-muted', 'text-decoration-line-through');
+                        label.removeAttribute('title');
+                    }
+                });
+
+                conflictingPairs.forEach(([wordA, wordB]) => {
+                    const cbA = Array.from(checkboxes).find(cb => cb.dataset.word?.trim() === wordA);
+                    const cbB = Array.from(checkboxes).find(cb => cb.dataset.word?.trim() === wordB);
+
+                    if (cbA && cbB) {
+                        if (cbA.checked) {
+                            cbB.checked = false;
+                            cbB.disabled = true;
+                            const labelB = document.querySelector(`label[for="${cbB.id}"]`);
+                            if (labelB) {
+                                labelB.classList.add('text-muted', 'text-decoration-line-through');
+                                labelB.title = `לא ניתן לבחור יחד עם "${wordA}"`;
+                            }
+                        } else if (cbB.checked) {
+                            cbA.checked = false;
+                            cbA.disabled = true;
+                            const labelA = document.querySelector(`label[for="${cbA.id}"]`);
+                            if (labelA) {
+                                labelA.classList.add('text-muted', 'text-decoration-line-through');
+                                labelA.title = `לא ניתן לבחור יחד עם "${wordB}"`;
+                            }
+                        }
+                    }
+                });
+            }
+
+            checkboxes.forEach(cb => cb.addEventListener('change', updateConflicts));
+            updateConflicts();
         });
     </script>
 }

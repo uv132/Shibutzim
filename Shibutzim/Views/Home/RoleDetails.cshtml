@@ -42,17 +42,9 @@
     <div class="questions-section mb-5">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <h3 class="mb-0" style="color: var(--berry);">שאלות ותשובות על התפקיד</h3>
-            <div class="d-flex gap-2">
-                <button class="btn btn-outline-primary rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#askQuestionBox">
-                    + יש לי שאלה על התפקיד
-                </button>
-                @if (isAuthorized && pendingQuestions.Any())
-                {
-                    <button class="btn btn-outline-secondary rounded-pill btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#adminAnswerBox">
-                        מענה למורשים (@pendingQuestions.Count)
-                    </button>
-                }
-            </div>
+            <button class="btn btn-outline-primary rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#askQuestionBox">
+                + יש לי שאלה על התפקיד
+            </button>
         </div>
 
         @if (TempData["QuestionMessage"] != null)
@@ -97,16 +89,31 @@
             </div>
         </div>
 
-        <!-- פאנל מענה למורשים (מוצג רק למי שהתחבר כמורשה) -->
+        <!-- רשימת שאלות הממתינות למענה (פתוחה תמיד למורשים, ללא צורך בלחיצה על כפתור) -->
         @if (isAuthorized && pendingQuestions.Any())
         {
-            <div class="collapse mb-4" id="adminAnswerBox">
-                <div class="card card-body bg-light shadow-sm rounded-3">
-                    <h5 class="mb-3">שאלות הממתינות למענה (למורשים בלבד)</h5>
+            <div class="mb-4">
+                <div class="card card-body bg-light shadow-sm rounded-3" style="border-color: var(--petal);">
+                    <h5 class="mb-3" style="color: var(--berry);">
+                        שאלות הממתינות למענה (@pendingQuestions.Count)
+                    </h5>
                     @foreach (var pq in pendingQuestions)
                     {
                         <div class="border rounded p-3 mb-3 bg-white">
-                            <p class="fw-bold mb-1">@pq.QuestionText</p>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <p class="fw-bold mb-0">@pq.QuestionText</p>
+                                <form asp-controller="Home" asp-action="DeleteQuestion" method="post" class="d-inline"
+                                      onsubmit="return confirm('בטוחה שאת רוצה למחוק את השאלה הזו?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="questionId" value="@pq.Id" />
+                                    <input type="hidden" name="returnUrl" value="RoleDetails" />
+                                    <input type="hidden" name="roleId" value="@Model.Id" />
+                                    <input type="hidden" name="candidateId" value="@ViewBag.CandidateId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                        מחק שאלה
+                                    </button>
+                                </form>
+                            </div>
                             <small class="text-muted d-block mb-2">
                                 נשאל ע"י: @(pq.IsAnonymous || string.IsNullOrEmpty(pq.AskerName) ? "אנונימית" : pq.AskerName)
                             </small>
@@ -151,10 +158,27 @@
                         <div id="@collapseId" class="accordion-collapse collapse" aria-labelledby="@headingId" data-bs-parent="#faqAccordion">
                             <div class="accordion-body bg-white">
                                 <p class="mb-2">@q.AnswerText</p>
-                                <small class="text-muted">
-                                    נשאל ע"י: @(q.IsAnonymous || string.IsNullOrEmpty(q.AskerName) ? "אנונימית" : q.AskerName) •
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle">נענה ע"י מורשה</span>
-                                </small>
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <small class="text-muted">
+                                        נשאל ע"י: @(q.IsAnonymous || string.IsNullOrEmpty(q.AskerName) ? "אנונימית" : q.AskerName) •
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">נענה ע"י מורשה</span>
+                                    </small>
+
+                                    @if (isAuthorized)
+                                    {
+                                        <form asp-controller="Home" asp-action="DeleteQuestion" method="post" class="d-inline"
+                                              onsubmit="return confirm('בטוחה שאת רוצה למחוק את השאלה הזו?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="questionId" value="@q.Id" />
+                                            <input type="hidden" name="returnUrl" value="RoleDetails" />
+                                            <input type="hidden" name="roleId" value="@Model.Id" />
+                                            <input type="hidden" name="candidateId" value="@ViewBag.CandidateId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                                מחק שאלה
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -29,22 +29,35 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Corps" asp-action="Index">חילות</a>
                         </li>
-                        @if (Context.Session.GetString("IsAuthorized") == "true")
+                        @{
+                            var isAuth = Context.Session.GetString("IsAuthorized") == "true";
+                            var currentName = Context.Session.GetString("CandidateName");
+                            int badgeCount = 0;
+
+                            if (isAuth)
+                            {
+                                badgeCount = DbContext.RoleQuestions.Count(q => q.AnswerText == null || q.AnswerText.Trim() == "");
+                            }
+                            else if (!string.IsNullOrEmpty(currentName))
+                            {
+                                badgeCount = DbContext.RoleQuestions.Count(q => q.AskerName == currentName && q.AnswerText != null && q.AnswerText.Trim() != "");
+                            }
+                        }
+                        @if (isAuth || !string.IsNullOrEmpty(currentName))
                         {
-                            var pendingCount = DbContext.RoleQuestions.Count(q => string.IsNullOrEmpty(q.AnswerText));
                             <li class="nav-item d-flex align-items-center ms-2">
                                 <a class="nav-link position-relative d-inline-flex align-items-center p-2"
                                    asp-area="" asp-controller="Home" asp-action="Inbox"
-                                   title="אינבוקס מורשה (@pendingCount שאלות ממתינות)">
+                                   title="@(isAuth ? $"אינבוקס מורשה ({badgeCount} שאלות ממתינות)" : $"השאלות שנענו לי ({badgeCount})")">
                                     <!-- אייקון מעטפה חמוד -->
                                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" style="color: var(--berry, #b5179e);">
                                         <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4Zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2Zm13 2.383-4.708 2.825L15 11.105V5.383Zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741ZM1 11.105l4.708-2.897L1 5.383v5.722Z" />
                                     </svg>
-                                    @if (pendingCount > 0)
+                                    @if (badgeCount > 0)
                                     {
                                         <span class="position-absolute top-0 start-0 translate-middle badge rounded-pill bg-danger"
                                               style="font-size: 0.65rem; padding: 0.3em 0.55em;">
-                                            @pendingCount
+                                            @badgeCount
                                         </span>
                                     }
                                 </a>
