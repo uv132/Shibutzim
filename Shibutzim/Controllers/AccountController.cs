@@ -40,7 +40,7 @@ namespace Shibutzim.Controllers
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
-                ViewBag.Error = "נא להזין אימייל וסיסמה.";
+                ViewBag.Error = "נא להזין אימייל וסיסמה בבקשה.";
                 return View("Login");
             }
 
