@@ -36,6 +36,9 @@ namespace Shibutzim.Migrations
                     b.Property<int>("Dapar")
                         .HasColumnType("int");
 
+                    b.Property<string>("Email")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("FrameworkBehaviorScore")
                         .HasColumnType("int");
 
@@ -49,11 +52,26 @@ namespace Shibutzim.Migrations
                     b.Property<int>("InstructionScore")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsAuthorized")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ManagementOrgScore")
                         .HasColumnType("int");
 
                     b.Property<int>("MaturityScore")
                         .HasColumnType("int");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PasswordResetExpiry")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PasswordResetFailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PasswordResetTokenHash")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("PeopleCareScore")
                         .HasColumnType("int");

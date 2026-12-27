@@ -197,12 +197,139 @@ namespace Shibutzim.Controllers
                 ViewBag.CandidateName = candidate?.FullName;
             }
 
+            ViewBag.AnsweredQuestions = await _context.RoleQuestions
+                .Where(q => q.MilitaryRoleId == id && q.AnswerText != null && q.AnswerText.Trim() != "")
+                .OrderByDescending(q => q.CreatedAt)
+                .ToListAsync();
+
             ViewBag.PendingQuestions = await _context.RoleQuestions
                 .Where(q => q.MilitaryRoleId == id && (q.AnswerText == null || q.AnswerText.Trim() == ""))
                 .OrderByDescending(q => q.CreatedAt)
                 .ToListAsync();
 
             return View(role);
+        }
+
+        // 5. שליחת שאלה חדשה
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AskQuestion(int roleId, int? candidateId, string questionText, bool isAnonymous = false)
+        {
+            if (!string.IsNullOrWhiteSpace(questionText))
+            {
+                string? realName = null;
+                var effectiveCandidateId = candidateId ?? HttpContext.Session.GetInt32("CandidateId");
+
+                if (!isAnonymous)
+                {
+                    if (effectiveCandidateId.HasValue)
+                    {
+                        var candidate = await _context.Candidates.FindAsync(effectiveCandidateId.Value);
+                        realName = candidate?.FullName;
+                    }
+                    else
+                    {
+                        realName = HttpContext.Session.GetString("CandidateName");
+                    }
+                }
+
+                var question = new RoleQuestion
+                {
+                    MilitaryRoleId = roleId,
+                    QuestionText = questionText.Trim(),
+                    IsAnonymous = isAnonymous,
+                    AskerName = isAnonymous ? null : realName,
+                    CreatedAt = DateTime.Now
+                };
+
+                _context.RoleQuestions.Add(question);
+                await _context.SaveChangesAsync();
+                TempData["QuestionMessage"] = "השאלה נשלחה בהצלחה ותפורסם לאחר מענה!";
+            }
+
+            return RedirectToAction(nameof(RoleDetails), new { id = roleId, candidateId });
+        }
+
+        // 6. מענה על שאלה (למורשים בלבד)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AnswerQuestion(int questionId, int roleId, int? candidateId, string answerText)
+        {
+            if (HttpContext.Session.GetString("IsAuthorized") != "true")
+            {
+                TempData["AdminError"] = "רק משתמש מורשה יכול לענות על שאלות.";
+                return RedirectToAction(nameof(RoleDetails), new { id = roleId, candidateId });
+            }
+
+            var question = await _context.RoleQuestions.FindAsync(questionId);
+            if (question != null && !string.IsNullOrWhiteSpace(answerText))
+            {
+                question.AnswerText = answerText.Trim();
+                await _context.SaveChangesAsync();
+                TempData["QuestionMessage"] = "התשובה פורסמה בהצלחה!";
+            }
+
+            return RedirectToAction(nameof(RoleDetails), new { id = roleId, candidateId });
+        }
+
+        // 7. אינבוקס: למורשה מציג שאלות פתוחות בלבד, למשתמש רגיל מציג שאלות שלו שנענו
+        [HttpGet]
+        public async Task<IActionResult> Inbox()
+        {
+            var isAuthorized = HttpContext.Session.GetString("IsAuthorized") == "true";
+            ViewBag.IsAuthorized = isAuthorized;
+
+            if (isAuthorized)
+            {
+                var pendingQuestions = await _context.RoleQuestions
+                    .Include(q => q.MilitaryRole)
+                    .Where(q => q.AnswerText == null || q.AnswerText.Trim() == "")
+                    .OrderByDescending(q => q.CreatedAt)
+                    .ToListAsync();
+
+                return View(pendingQuestions);
+            }
+
+            var candidateName = HttpContext.Session.GetString("CandidateName");
+            if (string.IsNullOrEmpty(candidateName))
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            var myAnsweredQuestions = await _context.RoleQuestions
+                .Include(q => q.MilitaryRole)
+                .Where(q => q.AskerName == candidateName && q.AnswerText != null && q.AnswerText.Trim() != "")
+                .OrderByDescending(q => q.CreatedAt)
+                .ToListAsync();
+
+            return View(myAnsweredQuestions);
+        }
+
+        // 8. מחיקת שאלה (למורשים בלבד)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteQuestion(int questionId, string? returnUrl = null, int? roleId = null, int? candidateId = null)
+        {
+            if (HttpContext.Session.GetString("IsAuthorized") != "true")
+            {
+                TempData["AdminError"] = "רק משתמש מורשה יכול למחוק שאלות.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var question = await _context.RoleQuestions.FindAsync(questionId);
+            if (question != null)
+            {
+                _context.RoleQuestions.Remove(question);
+                await _context.SaveChangesAsync();
+                TempData["QuestionMessage"] = "השאלה נמחקה בהצלחה!";
+            }
+
+            if (returnUrl == "RoleDetails" && roleId.HasValue)
+            {
+                return RedirectToAction(nameof(RoleDetails), new { id = roleId.Value, candidateId });
+            }
+
+            return RedirectToAction(nameof(Inbox));
         }
     }
 }

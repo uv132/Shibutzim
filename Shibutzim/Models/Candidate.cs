@@ -60,4 +60,11 @@ public class Candidate
     // מילות המפתח שהמשתמש בחר
     [Display(Name = "מילות מפתח נבחרות")]
     public List<Keyword> SelectedKeywords { get; set; } = new();
+
+    public string? Email { get; set; }
+    public string? PasswordHash { get; set; }
+    public bool IsAuthorized { get; set; } = false;
+    public string? PasswordResetTokenHash { get; set; }
+    public DateTime? PasswordResetExpiry { get; set; }
+    public int PasswordResetFailedAttempts { get; set; } = 0;
 }

@@ -1,0 +1,522 @@
+﻿@{
+    ViewData["Title"] = "התחברות";
+    var activeTab = ViewBag.ActiveTab as string ?? "login";
+    var resetEmail = ViewBag.ResetEmail as string ?? "";
+}
+
+<style>
+    .auth-wrapper {
+        min-height: 76vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 0.5rem;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 450px;
+        background: #ffffff;
+        border: 1px solid var(--petal, #fce4ec);
+        border-radius: 1.35rem;
+        box-shadow: 0 14px 36px rgba(181, 23, 158, 0.1);
+        overflow: hidden;
+    }
+
+    .auth-top-bar {
+        height: 6px;
+        background: linear-gradient(90deg, var(--berry, #b5179e), var(--raspberry, #d81159));
+    }
+
+    .auth-body {
+        padding: 2rem 1.85rem;
+    }
+
+    .auth-brand-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--berry, #b5179e), var(--raspberry, #d81159));
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.75rem;
+        box-shadow: 0 6px 16px rgba(181, 23, 158, 0.25);
+    }
+
+    .auth-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.35rem;
+        background: var(--petal, #fce4ec);
+        padding: 0.3rem;
+        border-radius: 0.9rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .auth-tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--mahogany, #4a1515);
+        font-weight: 600;
+        font-size: 0.95rem;
+        padding: 0.58rem 0.75rem;
+        border-radius: 0.68rem;
+        transition: all 0.2s ease;
+    }
+
+        .auth-tab-btn.active {
+            background: #ffffff;
+            color: var(--berry, #b5179e);
+            box-shadow: 0 2px 8px rgba(181, 23, 158, 0.14);
+        }
+
+    .btn-berry {
+        background: linear-gradient(90deg, var(--berry, #b5179e), var(--raspberry, #d81159));
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        padding: 0.72rem 1rem;
+        border-radius: 0.75rem;
+        transition: opacity 0.2s ease, transform 0.1s ease;
+    }
+
+        .btn-berry:hover,
+        .btn-berry:focus {
+            opacity: 0.93;
+            color: #ffffff;
+        }
+
+        .btn-berry:active {
+            transform: scale(0.99);
+        }
+
+    .auth-link {
+        color: var(--berry, #b5179e);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+        background: none;
+        border: none;
+        padding: 0;
+    }
+
+        .auth-link:hover {
+            color: var(--raspberry, #d81159);
+            text-decoration: underline;
+        }
+
+    .auth-info-box {
+        background: var(--icy-blue, #e3f2fd);
+        color: var(--mahogany, #4a1515);
+        border: none;
+        border-radius: 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    .auth-panel {
+        animation: authFadeIn 0.22s ease;
+    }
+
+    @@keyframes authFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(5px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .form-control:focus {
+        border-color: var(--berry, #b5179e);
+        box-shadow: 0 0 0 0.2rem rgba(181, 23, 158, 0.16);
+    }
+
+    .toggle-pw-btn {
+        border-color: #ced4da;
+        color: #6c757d;
+        background: #ffffff;
+    }
+
+        .toggle-pw-btn:hover {
+            color: var(--berry, #b5179e);
+            background: var(--petal, #fce4ec);
+        }
+
+    .code-input {
+        letter-spacing: 0.35rem;
+        font-size: 1.15rem;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .strength-track {
+        height: 6px;
+        border-radius: 999px;
+        background: #e9ecef;
+        overflow: hidden;
+        margin-top: 0.45rem;
+    }
+
+    .strength-bar {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        transition: width 0.25s ease, background-color 0.25s ease;
+    }
+</style>
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-top-bar"></div>
+        <div class="auth-body">
+            <div class="text-center mb-4">
+                <div class="auth-brand-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.775 11.775 0 0 1-2.517 2.453 7.159 7.159 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7.158 7.158 0 0 1-1.048-.625 11.777 11.777 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 62.456 62.456 0 0 1 5.072.56z" />
+                    </svg>
+                </div>
+                <h2 class="fw-bold mb-1" style="color: var(--berry, #b5179e);">שיבוץ פיצוץ</h2>
+                <p id="authSubtitle" class="text-muted small mb-0">התחברי לחשבון כדי להמשיך</p>
+            </div>
+
+            <!-- לשוניות ראשיות -->
+            <div id="mainTabs" class="auth-tabs">
+                <button type="button" class="auth-tab-btn" id="tabBtnLogin" onclick="switchTab('login', true)">
+                    התחברות
+                </button>
+                <button type="button" class="auth-tab-btn" id="tabBtnRegister" onclick="switchTab('register', true)">
+                    יצירת משתמש חדש
+                </button>
+            </div>
+
+            <!-- הודעות מהשרת -->
+            <div id="serverAlerts">
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger py-2 px-3 rounded-3 small mb-3" role="alert">
+                        @ViewBag.Error
+                    </div>
+                }
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert auth-info-box py-2 px-3 mb-3" role="status">
+                        @TempData["SuccessMessage"]
+                    </div>
+                }
+                @if (TempData["DevResetCode"] != null)
+                {
+                    <div class="alert alert-warning py-2 px-3 rounded-3 small mb-3">
+                        קוד איפוס לבדיקה (סביבת פיתוח בלבד):
+                        <strong class="ms-1" dir="ltr">@TempData["DevResetCode"]</strong>
+                    </div>
+                }
+            </div>
+
+            <div id="clientAlert" class="alert alert-danger py-2 px-3 rounded-3 small mb-3 d-none" role="alert"></div>
+
+            <!-- פאנל 1: התחברות -->
+            <div id="panel-login" class="auth-panel @(activeTab == "login" ? "" : "d-none")">
+                <form asp-controller="Account" asp-action="Login" method="post">
+                    <div class="mb-3">
+                        <label for="loginEmail" class="form-label fw-semibold small">אימייל</label>
+                        <input type="email" class="form-control text-start" dir="ltr" id="loginEmail" name="email"
+                               value="@ViewBag.LoginEmail" placeholder="name@example.com"
+                               autocomplete="email" required />
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="loginPassword" class="form-label fw-semibold small">סיסמה</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="loginPassword" name="password"
+                                   placeholder="הזיני סיסמה" autocomplete="current-password" required />
+                            <button class="btn toggle-pw-btn" type="button" data-target="loginPassword" aria-label="הצג או הסתר סיסמה">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+                                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <button type="button" class="auth-link" onclick="switchTab('forgot', true)">
+                            שכחתי סיסמה?
+                        </button>
+                        <button type="button" class="auth-link text-muted fw-normal" style="font-size: 0.84rem;" onclick="switchTab('reset', true)">
+                            יש לי קוד איפוס
+                        </button>
+                    </div>
+
+                    <button type="submit" class="btn btn-berry w-100">התחברות</button>
+                </form>
+            </div>
+
+            <!-- פאנל 2: יצירת משתמש חדש -->
+            <div id="panel-register" class="auth-panel @(activeTab == "register" ? "" : "d-none")">
+                <form id="registerForm" asp-controller="Account" asp-action="Register" method="post">
+                    <div class="mb-3">
+                        <label for="regFullName" class="form-label fw-semibold small">שם מלא</label>
+                        <input type="text" class="form-control" id="regFullName" name="fullName"
+                               value="@ViewBag.RegisterFullName" placeholder="נועה לוי"
+                               autocomplete="name" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="regEmail" class="form-label fw-semibold small">אימייל</label>
+                        <input type="email" class="form-control text-start" dir="ltr" id="regEmail" name="email"
+                               value="@ViewBag.RegisterEmail" placeholder="name@example.com"
+                               autocomplete="email" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="regPassword" class="form-label fw-semibold small">סיסמה (לפחות 8 תווים)</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control strength-input" id="regPassword" name="password"
+                                   data-bar="regStrengthBar" data-label="regStrengthLabel"
+                                   minlength="8" placeholder="בחרי סיסמה חזקה" autocomplete="new-password" required />
+                            <button class="btn toggle-pw-btn" type="button" data-target="regPassword" aria-label="הצג או הסתר סיסמה">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+                                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="strength-track"><div id="regStrengthBar" class="strength-bar"></div></div>
+                        <div id="regStrengthLabel" class="small text-muted mt-1"></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="regConfirmPassword" class="form-label fw-semibold small">אימות סיסמה</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="regConfirmPassword" name="confirmPassword"
+                                   minlength="8" placeholder="הזיני את הסיסמה שוב" autocomplete="new-password" required />
+                            <button class="btn toggle-pw-btn" type="button" data-target="regConfirmPassword" aria-label="הצג או הסתר סיסמה">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+                                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-berry w-100">יצירת חשבון</button>
+                </form>
+            </div>
+
+            <!-- פאנל 3: שכחתי סיסמה -->
+            <div id="panel-forgot" class="auth-panel @(activeTab == "forgot" ? "" : "d-none")">
+                <p class="small text-muted mb-3">
+                    הזיני את כתובת האימייל שאיתה נרשמת ונפיק לך קוד איפוס בן 6 ספרות.
+                </p>
+                <form asp-controller="Account" asp-action="ForgotPassword" method="post">
+                    <div class="mb-4">
+                        <label for="forgotEmail" class="form-label fw-semibold small">אימייל</label>
+                        <input type="email" class="form-control text-start" dir="ltr" id="forgotEmail" name="email"
+                               placeholder="name@example.com" autocomplete="email" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-berry w-100 mb-3">שליחת קוד איפוס</button>
+                </form>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <button type="button" class="auth-link" onclick="switchTab('login', true)">
+                        → חזרה להתחברות
+                    </button>
+                    <button type="button" class="auth-link text-muted fw-normal" style="font-size: 0.84rem;" onclick="switchTab('reset', true)">
+                        כבר יש לי קוד
+                    </button>
+                </div>
+            </div>
+
+            <!-- פאנל 4: איפוס סיסמה עם קוד בן 6 ספרות -->
+            <div id="panel-reset" class="auth-panel @(activeTab == "reset" ? "" : "d-none")">
+                <form id="resetForm" asp-controller="Account" asp-action="ResetPassword" method="post">
+                    <div class="mb-3">
+                        <label for="resetEmailInput" class="form-label fw-semibold small">אימייל</label>
+                        <input type="email" class="form-control text-start" dir="ltr" id="resetEmailInput" name="email"
+                               value="@resetEmail" placeholder="name@example.com" autocomplete="email" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="resetCodeInput" class="form-label fw-semibold small">קוד איפוס (6 ספרות)</label>
+                        <input type="text" class="form-control code-input" dir="ltr" id="resetCodeInput" name="resetCode"
+                               maxlength="6" inputmode="numeric" pattern="\d{6}" placeholder="000000"
+                               autocomplete="one-time-code" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="resetNewPassword" class="form-label fw-semibold small">סיסמה חדשה (לפחות 8 תווים)</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control strength-input" id="resetNewPassword" name="newPassword"
+                                   data-bar="resetStrengthBar" data-label="resetStrengthLabel"
+                                   minlength="8" placeholder="בחרי סיסמה חדשה" autocomplete="new-password" required />
+                            <button class="btn toggle-pw-btn" type="button" data-target="resetNewPassword" aria-label="הצג או הסתר סיסמה">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+                                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="strength-track"><div id="resetStrengthBar" class="strength-bar"></div></div>
+                        <div id="resetStrengthLabel" class="small text-muted mt-1"></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="resetConfirmPassword" class="form-label fw-semibold small">אימות סיסמה חדשה</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="resetConfirmPassword" name="confirmNewPassword"
+                                   minlength="8" placeholder="הזיני את הסיסמה החדשה שוב" autocomplete="new-password" required />
+                            <button class="btn toggle-pw-btn" type="button" data-target="resetConfirmPassword" aria-label="הצג או הסתר סיסמה">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8ZM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8Z" />
+                                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-berry w-100 mb-3">שמירת סיסמה חדשה</button>
+                </form>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <button type="button" class="auth-link" onclick="switchTab('login', true)">
+                        → חזרה להתחברות
+                    </button>
+                    <button type="button" class="auth-link text-muted fw-normal" style="font-size: 0.84rem;" onclick="switchTab('forgot', true)">
+                        שלח קוד חדש
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const subtitles = {
+            login: "התחברי לחשבון כדי להמשיך",
+            register: "יצירת חשבון חדש בשיבוץ פיצוץ",
+            forgot: "שחזור סיסמה",
+            reset: "איפוס סיסמה עם קוד בן 6 ספרות"
+        };
+
+        function switchTab(tabName, clearAlerts) {
+            ["login", "register", "forgot", "reset"].forEach(name => {
+                const panel = document.getElementById("panel-" + name);
+                if (panel) panel.classList.toggle("d-none", name !== tabName);
+            });
+
+            const mainTabs = document.getElementById("mainTabs");
+            const showMainTabs = (tabName === "login" || tabName === "register");
+            mainTabs.classList.toggle("d-none", !showMainTabs);
+
+            document.getElementById("tabBtnLogin").classList.toggle("active", tabName === "login");
+            document.getElementById("tabBtnRegister").classList.toggle("active", tabName === "register");
+            document.getElementById("authSubtitle").textContent = subtitles[tabName] || "";
+
+            if (clearAlerts) {
+                const serverAlerts = document.getElementById("serverAlerts");
+                if (serverAlerts) serverAlerts.innerHTML = "";
+                hideClientAlert();
+            }
+        }
+
+        function showClientAlert(message) {
+            const box = document.getElementById("clientAlert");
+            box.textContent = message;
+            box.classList.remove("d-none");
+        }
+
+        function hideClientAlert() {
+            const box = document.getElementById("clientAlert");
+            box.textContent = "";
+            box.classList.add("d-none");
+        }
+
+        // הצגה / הסתרה של סיסמה
+        document.querySelectorAll(".toggle-pw-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const input = document.getElementById(btn.dataset.target);
+                if (!input) return;
+                input.type = input.type === "password" ? "text" : "password";
+            });
+        });
+
+        // מד חוזק סיסמה
+        function calcStrength(pw) {
+            let score = 0;
+            if (pw.length >= 8) score++;
+            if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+            if (/\d/.test(pw)) score++;
+            if (/[^A-Za-z0-9]/.test(pw)) score++;
+            return score;
+        }
+
+        const strengthLevels = [
+            { width: "0%", color: "#e9ecef", text: "" },
+            { width: "25%", color: "#d81159", text: "חלשה" },
+            { width: "50%", color: "#e85d04", text: "בינונית" },
+            { width: "75%", color: "#b5179e", text: "טובה" },
+            { width: "100%", color: "#198754", text: "חזקה מאוד" }
+        ];
+
+        document.querySelectorAll(".strength-input").forEach(input => {
+            input.addEventListener("input", () => {
+                const bar = document.getElementById(input.dataset.bar);
+                const label = document.getElementById(input.dataset.label);
+                const level = strengthLevels[input.value.length === 0 ? 0 : calcStrength(input.value)];
+                if (bar) {
+                    bar.style.width = level.width;
+                    bar.style.backgroundColor = level.color;
+                }
+                if (label) {
+                    label.textContent = level.text ? "חוזק סיסמה: " + level.text : "";
+                }
+            });
+        });
+
+        // שמירה על ספרות בלבד בקוד האיפוס
+        const resetCodeInput = document.getElementById("resetCodeInput");
+        if (resetCodeInput) {
+            resetCodeInput.addEventListener("input", () => {
+                resetCodeInput.value = resetCodeInput.value.replace(/\D/g, "").slice(0, 6);
+            });
+        }
+
+        // בדיקת התאמת סיסמאות לפני שליחה
+        const registerForm = document.getElementById("registerForm");
+        if (registerForm) {
+            registerForm.addEventListener("submit", e => {
+                const pw = document.getElementById("regPassword").value;
+                const confirm = document.getElementById("regConfirmPassword").value;
+                if (pw !== confirm) {
+                    e.preventDefault();
+                    showClientAlert("הסיסמאות אינן תואמות.");
+                } else {
+                    hideClientAlert();
+                }
+            });
+        }
+
+        const resetForm = document.getElementById("resetForm");
+        if (resetForm) {
+            resetForm.addEventListener("submit", e => {
+                const pw = document.getElementById("resetNewPassword").value;
+                const confirm = document.getElementById("resetConfirmPassword").value;
+                if (pw !== confirm) {
+                    e.preventDefault();
+                    showClientAlert("הסיסמאות החדשות אינן תואמות.");
+                } else {
+                    hideClientAlert();
+                }
+            });
+        }
+
+        switchTab("@activeTab", false);
+    </script>
+}
