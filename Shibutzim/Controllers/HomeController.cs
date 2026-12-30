@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Shibutzim.Data;
@@ -8,64 +9,84 @@ namespace Shibutzim.Controllers
     {
         private readonly ApplicationDbContext _context;
 
+        private static readonly HashSet<int> ValidProfiles = new() { 0, 21, 25, 45, 64, 72, 82, 97 };
+        private static readonly HashSet<int> ValidDapars = new() { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90 };
+
         public HomeController(ApplicationDbContext context)
         {
             _context = context;
         }
 
-        // 1. דף הבית: יצירת משתמש או התחברות (כולל בחירת מורשה וסיסמה)
+        // 1. דף הבית: הצגת נתוני המשתמשת המחוברת
         [HttpGet]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Index(string fullName, bool isAuthorized = false, string? adminPassword = null)
-        {
-            if (string.IsNullOrWhiteSpace(fullName))
+            var candidateId = HttpContext.Session.GetInt32("CandidateId");
+            if (!candidateId.HasValue)
             {
-                ViewBag.Error = "נא להזין שם מלא כדי להמשיך.";
-                return View();
+                return RedirectToAction("Login", "Account");
             }
-
-            if (isAuthorized)
-            {
-                if (adminPassword != "1234")
-                {
-                    ViewBag.Error = "סיסמת מורשה שגויה! לא ניתן להיכנס כמורשה.";
-                    return View();
-                }
-                HttpContext.Session.SetString("IsAuthorized", "true");
-            }
-            else
-            {
-                HttpContext.Session.Remove("IsAuthorized");
-            }
-
-            var trimmedName = fullName.Trim();
 
             var candidate = await _context.Candidates
-                .FirstOrDefaultAsync(c => c.FullName == trimmedName);
+                .Include(c => c.SelectedKeywords)
+                .FirstOrDefaultAsync(c => c.Id == candidateId.Value);
 
             if (candidate == null)
             {
-                candidate = new Candidate { FullName = trimmedName };
-                _context.Candidates.Add(candidate);
-                await _context.SaveChangesAsync();
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Account");
             }
 
-            // שמירת פרטי המשתמש ב-Session כדי שאייקון המעטפה יעבוד גם למשתמש רגיל
-            HttpContext.Session.SetInt32("CandidateId", candidate.Id);
+            return View(candidate);
+        }
+
+        // עדכון שם מלא, דפ"ר ופרופיל רפואי מדף הבית
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateBasicDetails(string fullName, int dapar, int profile)
+        {
+            var candidateId = HttpContext.Session.GetInt32("CandidateId");
+            if (!candidateId.HasValue)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                TempData["ErrorMessage"] = "נא להזין שם מלא.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (!ValidDapars.Contains(dapar))
+            {
+                TempData["ErrorMessage"] = "ערך הדפ\"ר אינו תקין.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (!ValidProfiles.Contains(profile))
+            {
+                TempData["ErrorMessage"] = "ערך הפרופיל הרפואי אינו תקין.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var candidate = await _context.Candidates
+                .FirstOrDefaultAsync(c => c.Id == candidateId.Value);
+
+            if (candidate == null)
+            {
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Account");
+            }
+
+            candidate.FullName = fullName.Trim();
+            candidate.Dapar = dapar;
+            candidate.Profile = profile;
+            await _context.SaveChangesAsync();
+
             HttpContext.Session.SetString("CandidateName", candidate.FullName);
 
-            if (candidate.Dapar > 0)
-            {
-                return RedirectToAction(nameof(Results), new { id = candidate.Id });
-            }
-
-            return RedirectToAction(nameof(Questionnaire), new { id = candidate.Id });
+            TempData["SuccessMessage"] = "הנתונים האישיים עודכנו בהצלחה!";
+            return RedirectToAction(nameof(Index));
         }
 
         // 2. דף השאלון
@@ -93,6 +114,13 @@ namespace Shibutzim.Controllers
             if (candidate == null) return NotFound();
 
             candidate.Dapar = model.Dapar;
+
+            // מעדכנים פרופיל רק אם נשלח ערך תקין מהטופס, כדי לא לאפס פרופיל שכבר הוזן בדף הבית
+            if (model.Profile > 0 && ValidProfiles.Contains(model.Profile))
+            {
+                candidate.Profile = model.Profile;
+            }
+
             candidate.InstructionScore = model.InstructionScore;
             candidate.PeopleCareScore = model.PeopleCareScore;
             candidate.TechnicalActionScore = model.TechnicalActionScore;
@@ -139,7 +167,7 @@ namespace Shibutzim.Controllers
             return RedirectToAction(nameof(Results), new { id = candidate.Id });
         }
 
-        // 3. דף התוצאות
+        // 3. דף התוצאות (סינון סף לדפ"ר, פרופיל ומילות מפתח + גמישות קטנה בציוני יום המאה)
         [HttpGet]
         public async Task<IActionResult> Results(int id)
         {
@@ -156,24 +184,44 @@ namespace Shibutzim.Controllers
                 .Include(r => r.Keywords)
                 .ToListAsync();
 
-            var matchingRoles = allRoles.Where(r =>
-                candidate.Dapar >= r.MinDapar &&
-                candidate.InstructionScore >= r.MinInstructionScore &&
-                candidate.PeopleCareScore >= r.MinPeopleCareScore &&
-                candidate.TechnicalActionScore >= r.MinTechnicalActionScore &&
-                candidate.ManagementOrgScore >= r.MinManagementOrgScore &&
-                candidate.InfoProcessingScore >= r.MinInfoProcessingScore &&
-                candidate.CommandScore >= r.MinCommandScore &&
-                candidate.TeamworkScore >= r.MinTeamworkScore &&
-                candidate.PersistenceScore >= r.MinPersistenceScore &&
-                candidate.FrameworkBehaviorScore >= r.MinFrameworkBehaviorScore &&
-                candidate.MaturityScore >= r.MinMaturityScore &&
-                candidate.SpatialPerceptionScore >= r.MinSpatialPerceptionScore &&
-                (selectedIds.Count == 0 || r.Keywords.Any(k => selectedIds.Contains(k.Id)))
-            ).ToList();
+            var matchingRoles = allRoles
+                .Where(r =>
+                    candidate.Dapar >= r.MinDapar &&
+                    (candidate.Profile == 0 || candidate.Profile >= r.MinProfile) &&
+                    (selectedIds.Count == 0 || r.Keywords.Any(k => selectedIds.Contains(k.Id))))
+                .Select(r =>
+                {
+                    var gaps = new[]
+                    {
+                        Math.Max(0, r.MinInstructionScore - candidate.InstructionScore),
+                        Math.Max(0, r.MinPeopleCareScore - candidate.PeopleCareScore),
+                        Math.Max(0, r.MinTechnicalActionScore - candidate.TechnicalActionScore),
+                        Math.Max(0, r.MinManagementOrgScore - candidate.ManagementOrgScore),
+                        Math.Max(0, r.MinInfoProcessingScore - candidate.InfoProcessingScore),
+                        Math.Max(0, r.MinCommandScore - candidate.CommandScore),
+                        Math.Max(0, r.MinTeamworkScore - candidate.TeamworkScore),
+                        Math.Max(0, r.MinPersistenceScore - candidate.PersistenceScore),
+                        Math.Max(0, r.MinFrameworkBehaviorScore - candidate.FrameworkBehaviorScore),
+                        Math.Max(0, r.MinMaturityScore - candidate.MaturityScore),
+                        Math.Max(0, r.MinSpatialPerceptionScore - candidate.SpatialPerceptionScore)
+                    };
+
+                    return new
+                    {
+                        Role = r,
+                        TotalGap = gaps.Sum(),
+                        MaxSingleGap = gaps.Max()
+                    };
+                })
+                .Where(x => x.MaxSingleGap <= 1 && x.TotalGap <= 2)
+                .OrderBy(x => x.TotalGap)
+                .ThenByDescending(x => x.Role.Keywords.Count(k => selectedIds.Contains(k.Id)))
+                .Select(x => x.Role)
+                .ToList();
 
             ViewBag.CandidateName = candidate.FullName;
             ViewBag.CandidateId = candidate.Id;
+            ViewBag.CandidateProfile = candidate.Profile;
             return View(matchingRoles);
         }
 

@@ -3,30 +3,85 @@
     ViewData["Title"] = "שאלון התאמה";
     var keywords = ViewBag.Keywords as List<Keyword> ?? new List<Keyword>();
     var selectedIds = Model.SelectedKeywords?.Select(k => k.Id).ToList() ?? new List<int>();
+
+    var profileOptions = new[]
+    {
+        (Value: 97, Label: "97 – כשירות קרבית מלאה"),
+        (Value: 82, Label: "82 – כשירות קרבית (סעיף קל)"),
+        (Value: 72, Label: "72 – כשירות לחימה מסוימת / תומך לחימה"),
+        (Value: 64, Label: "64 – כשירות עורפית / תומך לחימה"),
+        (Value: 45, Label: "45 – כשירות עורפית עם התאמות"),
+        (Value: 25, Label: "25 – התנדבות"),
+        (Value: 21, Label: "21 – פטור משירות ביטחון")
+    };
 }
 
+<style>
+    .btn-berry {
+        background: linear-gradient(90deg, var(--berry, #b5179e), var(--raspberry, #d81159));
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 0.75rem;
+        transition: opacity 0.2s ease;
+    }
+
+        .btn-berry:hover,
+        .btn-berry:focus {
+            opacity: 0.92;
+            color: #ffffff;
+        }
+
+    .form-check-input:checked {
+        background-color: var(--berry, #b5179e);
+        border-color: var(--berry, #b5179e);
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--berry, #b5179e);
+        box-shadow: 0 0 0 0.2rem rgba(181, 23, 158, 0.15);
+    }
+</style>
+
 <div class="container mt-4 mb-5">
-    <h2 class="mb-2" style="color: var(--berry);">היי @Model.FullName! בואי נמלא את הנתונים שלך</h2>
-    <p class="mb-4">המערכת תתאים לך תפקידים לפי הדפ"ר, מילות המפתח ו-11 ציוני יום המאה (1 עד 5).</p>
+    <h2 class="mb-2" style="color: var(--berry, #b5179e);">היי @Model.FullName! בואי נמלא את הנתונים שלך</h2>
+    <p class="mb-4">המערכת תתאים לך תפקידים לפי הדפ"ר, הפרופיל הרפואי, מילות המפתח ו-11 ציוני יום המאה (1 עד 5).</p>
 
-    <form asp-action="Questionnaire" asp-route-id="@Model.Id" method="post" class="card p-4 shadow-sm" style="border-color: var(--petal);">
-        @Html.ValidationSummary(false, "", new { @class = "alert alert-danger rounded-3" })
+    <form asp-action="Questionnaire" asp-route-id="@Model.Id" method="post" class="card p-4 shadow-sm rounded-4" style="border-color: var(--petal, #fce4ec);">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger rounded-3" })
+        }
 
-        <!-- קריטריון 1: דפ"ר -->
-        <h4 class="mb-3" style="color: var(--raspberry);">1. ציון דפ"ר</h4>
-        <div class="mb-4 col-md-3">
-            <label asp-for="Dapar" class="form-label fw-bold">ציון דפ"ר (10–90)</label>
-            <select asp-for="Dapar" class="form-select" required>
-                <option value="">בחרי דפ"ר...</option>
-                @for (int score = 10; score <= 90; score += 10)
-                {
-                    <option value="@score">@score</option>
-                }
-            </select>
+        <!-- קריטריון 1: דפ"ר ופרופיל רפואי -->
+        <h4 class="mb-3" style="color: var(--raspberry, #d81159);">1. דפ"ר ופרופיל רפואי</h4>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label asp-for="Dapar" class="form-label fw-bold">ציון דפ"ר (10–90)</label>
+                <select asp-for="Dapar" class="form-select" required>
+                    <option value="">בחרי דפ"ר...</option>
+                    @for (int score = 10; score <= 90; score += 10)
+                    {
+                        <option value="@score">@score</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-5">
+                <label for="Profile" class="form-label fw-bold">פרופיל רפואי</label>
+                <select id="Profile" name="Profile" class="form-select" required>
+                    <option value="" selected="@(Model.Profile == 0)">בחרי פרופיל...</option>
+                    @foreach (var p in profileOptions)
+                    {
+                        <option value="@p.Value" selected="@(Model.Profile == p.Value)">@p.Label</option>
+                    }
+                </select>
+            </div>
         </div>
 
         <!-- קריטריון 2: מילות מפתח -->
-        <h4 class="mb-3" style="color: var(--raspberry);">2. מה חשוב לך שיהיה בתפקיד? (מילות מפתח)</h4>
+        <h4 class="mb-3" style="color: var(--raspberry, #d81159);">2. מה חשוב לך שיהיה בתפקיד? (מילות מפתח)</h4>
         <div class="mb-4 d-flex flex-wrap gap-3">
             @foreach (var kw in keywords)
             {
@@ -44,7 +99,7 @@
         </div>
 
         <!-- קריטריון 3: 11 תתי-ציוני יום המאה (1 עד 5) -->
-        <h4 class="mb-3" style="color: var(--raspberry);">3. ציוני יום המאה (1 עד 5)</h4>
+        <h4 class="mb-3" style="color: var(--raspberry, #d81159);">3. ציוני יום המאה (1 עד 5)</h4>
         <div class="row g-3 mb-4">
             <div class="col-md-4"><label asp-for="InstructionScore" class="form-label"></label><input asp-for="InstructionScore" type="number" min="1" max="5" class="form-control" required /></div>
             <div class="col-md-4"><label asp-for="PeopleCareScore" class="form-label"></label><input asp-for="PeopleCareScore" type="number" min="1" max="5" class="form-control" required /></div>
@@ -59,16 +114,16 @@
             <div class="col-md-4"><label asp-for="SpatialPerceptionScore" class="form-label"></label><input asp-for="SpatialPerceptionScore" type="number" min="1" max="5" class="form-control" required /></div>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg">מצא לי תפקידים מתאימים</button>
+        <button type="submit" class="btn btn-berry btn-lg">מצא לי תפקידים מתאימים</button>
     </form>
 </div>
 
 @section Scripts {
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
+        document.addEventListener("DOMContentLoaded", function () {
             const form = document.querySelector("form");
             if (form) {
-                form.addEventListener("keydown", function(e) {
+                form.addEventListener("keydown", function (e) {
                     if (e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "TEXTAREA") {
                         e.preventDefault();
                         const inputs = Array.from(form.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([disabled]), select:not([disabled])'));

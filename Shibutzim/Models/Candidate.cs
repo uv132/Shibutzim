@@ -61,6 +61,8 @@ public class Candidate
     [Display(Name = "מילות מפתח נבחרות")]
     public List<Keyword> SelectedKeywords { get; set; } = new();
 
+    public int Profile { get; set; } = 0; // פרופיל רפואי: 97, 82, 72, 64, 45, 25, 21 (0 = עדיין לא הוזן)
+
     public string? Email { get; set; }
     public string? PasswordHash { get; set; }
     public bool IsAuthorized { get; set; } = false;

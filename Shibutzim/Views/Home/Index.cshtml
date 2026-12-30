@@ -1,39 +1,415 @@
-﻿@{
-    ViewData["Title"] = "דף בית";
+﻿@model Candidate
+@{
+    ViewData["Title"] = "הנתונים שלי";
+
+    var profileOptions = new[]
+    {
+        (Value: 97, Label: "97 – כשירות קרבית מלאה"),
+        (Value: 82, Label: "82 – כשירות קרבית (סעיף קל)"),
+        (Value: 72, Label: "72 – כשירות לחימה מסוימת / תומך לחימה"),
+        (Value: 64, Label: "64 – כשירות עורפית / תומך לחימה"),
+        (Value: 45, Label: "45 – כשירות עורפית עם התאמות"),
+        (Value: 25, Label: "25 – התנדבות"),
+        (Value: 21, Label: "21 – פטור משירות ביטחון")
+    };
+
+    var daparOptions = new[] { 90, 80, 70, 60, 50, 40, 30, 20, 10 };
+
+    var initialLetter = !string.IsNullOrWhiteSpace(Model.FullName)
+        ? Model.FullName.Trim().Substring(0, 1)
+        : "?";
+
+    var profileDesc = Model.Profile switch
+    {
+        97 => "כשירות קרבית מלאה",
+        82 => "כשירות קרבית (סעיף קל)",
+        72 => "כשירות לחימה מסוימת / תומך לחימה",
+        64 => "כשירות עורפית / תומך לחימה",
+        45 => "כשירות עורפית עם התאמות",
+        25 => "מסלול התנדבות",
+        21 => "פטור משירות ביטחון",
+        _ => "טרם הוזן פרופיל"
+    };
+
+    var selectedKeywords = Model.SelectedKeywords ?? new List<Keyword>();
+
+    var yomHameaScores = new (string Label, int Value)[]
+    {
+        (Html.DisplayNameFor(m => m.InstructionScore), Model.InstructionScore),
+        (Html.DisplayNameFor(m => m.PeopleCareScore), Model.PeopleCareScore),
+        (Html.DisplayNameFor(m => m.TechnicalActionScore), Model.TechnicalActionScore),
+        (Html.DisplayNameFor(m => m.ManagementOrgScore), Model.ManagementOrgScore),
+        (Html.DisplayNameFor(m => m.InfoProcessingScore), Model.InfoProcessingScore),
+        (Html.DisplayNameFor(m => m.CommandScore), Model.CommandScore),
+        (Html.DisplayNameFor(m => m.TeamworkScore), Model.TeamworkScore),
+        (Html.DisplayNameFor(m => m.PersistenceScore), Model.PersistenceScore),
+        (Html.DisplayNameFor(m => m.FrameworkBehaviorScore), Model.FrameworkBehaviorScore),
+        (Html.DisplayNameFor(m => m.MaturityScore), Model.MaturityScore),
+        (Html.DisplayNameFor(m => m.SpatialPerceptionScore), Model.SpatialPerceptionScore)
+    };
+
+    var hasAllYomHamea = yomHameaScores.All(s => s.Value > 0);
+    var hasAnyYomHamea = yomHameaScores.Any(s => s.Value > 0);
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6">
-        <div class="card shadow-sm p-4 rounded-4" style="border-color: var(--petal); background-color: var(--snow);">
-            <h2 class="text-center mb-3 fw-bold" style="color: var(--berry);">ברוכה הבאה לשיבוץ פיצוץ</h2>
-            <p class="text-center mb-4">כדי למצוא את התפקידים המתאימים לך ביותר, בואי נתחיל ביצירת המשתמש שלך:</p>
+<style>
+    .profile-hero {
+        background: linear-gradient(135deg, var(--berry, #b5179e), var(--raspberry, #d81159));
+        color: #ffffff;
+        border-radius: 1.35rem;
+        padding: 1.75rem;
+        box-shadow: 0 12px 28px rgba(181, 23, 158, 0.16);
+    }
 
-            @if (ViewBag.Error != null)
-            {
-                <div class="alert alert-danger">@ViewBag.Error</div>
-            }
+    .profile-avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.45);
+        color: #ffffff;
+        font-size: 1.75rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
 
-            <form asp-action="Index" method="post">
-                <div class="mb-3">
-                    <label for="fullName" class="form-label fw-bold">שם מלא</label>
-                    <input type="text" id="fullName" name="fullName" class="form-control rounded-pill" placeholder="הכניסי את שמך..." required />
+    .stat-card {
+        background: #ffffff;
+        border: 1px solid var(--petal, #fce4ec);
+        border-radius: 1.15rem;
+        padding: 1.25rem;
+        height: 100%;
+        box-shadow: 0 6px 18px rgba(181, 23, 158, 0.06);
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .stat-value {
+        font-size: 1.85rem;
+        font-weight: 800;
+        color: var(--berry, #b5179e);
+        line-height: 1.2;
+    }
+
+    .stat-sub {
+        font-size: 0.82rem;
+        color: var(--mahogany, #4a1515);
+        margin-top: 0.25rem;
+    }
+
+    .data-card {
+        background: #ffffff;
+        border: 1px solid var(--petal, #fce4ec);
+        border-radius: 1.25rem;
+        box-shadow: 0 10px 26px rgba(181, 23, 158, 0.07);
+        overflow: hidden;
+    }
+
+    .data-card-header {
+        background: var(--petal, #fce4ec);
+        color: var(--mahogany, #4a1515);
+        padding: 0.9rem 1.4rem;
+        font-weight: 700;
+    }
+
+    .kw-badge {
+        background: var(--petal, #fce4ec);
+        color: var(--mahogany, #4a1515);
+        border: 1px solid rgba(181, 23, 158, 0.2);
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+    }
+
+    .score-item {
+        background: #fdf9fb;
+        border: 1px solid var(--petal, #fce4ec);
+        border-radius: 0.85rem;
+        padding: 0.75rem 0.9rem;
+    }
+
+    .score-track {
+        height: 7px;
+        border-radius: 999px;
+        background: #eee7ec;
+        overflow: hidden;
+        margin-top: 0.45rem;
+    }
+
+    .score-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--berry, #b5179e), var(--raspberry, #d81159));
+    }
+
+    .btn-berry {
+        background: linear-gradient(90deg, var(--berry, #b5179e), var(--raspberry, #d81159));
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        padding: 0.65rem 1.25rem;
+        border-radius: 0.75rem;
+        transition: opacity 0.2s ease;
+    }
+
+        .btn-berry:hover,
+        .btn-berry:focus {
+            opacity: 0.92;
+            color: #ffffff;
+        }
+
+    .btn-soft-berry {
+        background: var(--petal, #fce4ec);
+        color: var(--berry, #b5179e);
+        border: 1px solid rgba(181, 23, 158, 0.2);
+        font-weight: 600;
+        border-radius: 0.75rem;
+        padding: 0.65rem 1.15rem;
+    }
+
+        .btn-soft-berry:hover {
+            background: #f8d0e0;
+            color: var(--raspberry, #d81159);
+        }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--berry, #b5179e);
+        box-shadow: 0 0 0 0.2rem rgba(181, 23, 158, 0.15);
+    }
+
+    .alert-info-custom {
+        background: var(--icy-blue, #e3f2fd);
+        color: var(--mahogany, #4a1515);
+        border: none;
+        border-radius: 0.85rem;
+    }
+</style>
+
+<div class="py-3">
+    <!-- כותרת משתמשת -->
+    <div class="profile-hero mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="profile-avatar">@initialLetter</div>
+            <div>
+                <h2 class="fw-bold mb-1">שלום, @Model.FullName</h2>
+                <div class="small opacity-75" dir="ltr" style="text-align: right;">
+                    @(string.IsNullOrEmpty(Model.Email) ? "לא הוזן אימייל" : Model.Email)
+                </div>
+            </div>
+        </div>
+
+        <span class="badge rounded-pill px-3 py-2 fw-semibold"
+              style="background: rgba(255, 255, 255, 0.22); font-size: 0.85rem;">
+            @(Model.IsAuthorized ? "משתמשת מורשה" : "מועמדת לשירות ביטחון")
+        </span>
+    </div>
+
+    <!-- הודעות הצלחה / שגיאה -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-info-custom py-2 px-3 mb-3" role="status">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger py-2 px-3 rounded-3 mb-3" role="alert">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <!-- כרטיסי נתונים מרכזיים -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-label">ציון דפ"ר</div>
+                <div class="stat-value">@(Model.Dapar > 0 ? Model.Dapar.ToString() : "—")</div>
+                <div class="stat-sub">
+                    @(Model.Dapar > 0 ? "מוכן להתאמת תפקידים" : "עדיין לא הוזן")
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-label">פרופיל רפואי</div>
+                <div class="stat-value">@(Model.Profile > 0 ? Model.Profile.ToString() : "—")</div>
+                <div class="stat-sub">@profileDesc</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-label">סטטוס חשבון</div>
+                <div class="stat-value" style="font-size: 1.35rem;">
+                    @if (Model.IsAuthorized)
+                    {
+                        <span>מורשה למענה</span>
+                    }
+                    else if (Model.Dapar > 0 && Model.Profile > 0 && hasAllYomHamea)
+                    {
+                        <span>הפרופיל מלא</span>
+                    }
+                    else if (Model.Dapar > 0 && Model.Profile > 0)
+                    {
+                        <span>השלימי שאלון</span>
+                    }
+                    else
+                    {
+                        <span>חסרים נתונים</span>
+                    }
+                </div>
+                <div class="stat-sub">
+                    @if (Model.IsAuthorized)
+                    {
+                        <span>גישה מלאה לאינבוקס השאלות</span>
+                    }
+                    else if (Model.Dapar > 0 && Model.Profile > 0 && hasAllYomHamea)
+                    {
+                        <span>ניתן לצפות בהתאמות המעודכנות</span>
+                    }
+                    else if (Model.Dapar > 0 && Model.Profile > 0)
+                    {
+                        <span>הזיני את ציוני יום המאה להתאמה מדויקת</span>
+                    }
+                    else
+                    {
+                        <span>השלימי דפ"ר ופרופיל להתאמה מדויקת</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- טופס עריכת נתונים אישיים -->
+    <div class="data-card mb-4">
+        <div class="data-card-header">עדכון הנתונים שלי</div>
+        <div class="p-4">
+            <form asp-controller="Home" asp-action="UpdateBasicDetails" method="post">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="fullName" class="form-label fw-semibold small">שם מלא</label>
+                        <input type="text" class="form-control" id="fullName" name="fullName"
+                               value="@Model.FullName" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="dapar" class="form-label fw-semibold small">דפ"ר</label>
+                        <select class="form-select" id="dapar" name="dapar">
+                            <option value="0" selected="@(Model.Dapar == 0)">לא הוזן</option>
+                            @foreach (var d in daparOptions)
+                            {
+                                <option value="@d" selected="@(Model.Dapar == d)">@d</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="profile" class="form-label fw-semibold small">פרופיל רפואי</label>
+                        <select class="form-select" id="profile" name="profile">
+                            <option value="0" selected="@(Model.Profile == 0)">לא הוזן</option>
+                            @foreach (var p in profileOptions)
+                            {
+                                <option value="@p.Value" selected="@(Model.Profile == p.Value)">@p.Label</option>
+                            }
+                        </select>
+                    </div>
                 </div>
 
-                <div class="mb-3 form-check">
-                    <input class="form-check-input" type="checkbox" name="isAuthorized" value="true" id="isAuthorizedCheck"
-                           onchange="document.getElementById('passwordBox').style.display = this.checked ? 'block' : 'none';">
-                    <label class="form-check-label" for="isAuthorizedCheck">
-                        אני משתמש/ת מורשה (מענה על שאלות)
-                    </label>
+                <div class="mt-4 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-berry">שמירת שינויים</button>
                 </div>
-
-                <div class="mb-3" id="passwordBox" style="display: none;">
-                    <label for="adminPassword" class="form-label fw-bold">סיסמת מורשה</label>
-                    <input type="password" id="adminPassword" name="adminPassword" class="form-control rounded-pill" placeholder="הזיני סיסמה..." />
-                </div>
-
-                <button type="submit" class="btn btn-primary w-100 rounded-pill">המשך לשאלון ההתאמה</button>
             </form>
         </div>
+    </div>
+
+    <!-- מילות מפתח וציוני יום המאה (מוצג למשתמשות רגילות או אם כבר מולא שאלון) -->
+    @if (!Model.IsAuthorized || hasAnyYomHamea || selectedKeywords.Any())
+    {
+        <div class="data-card mb-4">
+            <div class="data-card-header d-flex align-items-center justify-content-between gap-2">
+                <span>נתוני השאלון שלי</span>
+                <a class="small text-decoration-none fw-semibold" style="color: var(--berry, #b5179e);"
+                   asp-controller="Home" asp-action="Questionnaire" asp-route-id="@Model.Id">
+                    עריכה בשאלון
+                </a>
+            </div>
+            <div class="p-4">
+                <h6 class="fw-bold mb-2" style="color: var(--mahogany, #4a1515);">מילות מפתח שנבחרו</h6>
+                @if (selectedKeywords.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @foreach (var kw in selectedKeywords)
+                        {
+                            <span class="kw-badge">@kw.Word</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="small text-muted mb-4">עדיין לא נבחרו מילות מפתח.</p>
+                }
+
+                <h6 class="fw-bold mb-3" style="color: var(--mahogany, #4a1515);">ציוני יום המאה (1–5)</h6>
+                @if (hasAnyYomHamea)
+                {
+                    <div class="row g-3">
+                        @foreach (var score in yomHameaScores)
+                        {
+                            var pct = score.Value > 0 ? score.Value * 20 : 0;
+                            <div class="col-sm-6 col-lg-4">
+                                <div class="score-item">
+                                    <div class="d-flex justify-content-between align-items-center small">
+                                        <span class="fw-semibold">@score.Label</span>
+                                        <span class="fw-bold" style="color: var(--berry, #b5179e);">
+                                            @(score.Value > 0 ? $"{score.Value}/5" : "—")
+                                        </span>
+                                    </div>
+                                    <div class="score-track">
+                                        <div class="score-fill" style="width: @pct%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">עדיין לא הוזנו ציוני יום המאה. מלאי את שאלון ההתאמה כדי לקבל התאמת תפקידים מלאה.</p>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- פעולות מהירות -->
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.IsAuthorized)
+        {
+            <a class="btn btn-berry" asp-controller="Home" asp-action="Inbox">מעבר לאינבוקס השאלות</a>
+        }
+        else
+        {
+            <a class="btn btn-berry" asp-controller="Home" asp-action="Questionnaire" asp-route-id="@Model.Id">
+                @(hasAnyYomHamea ? "עדכון שאלון ההתאמה" : "מילוי שאלון ההתאמה")
+            </a>
+            @if (Model.Dapar > 0)
+            {
+                <a class="btn btn-soft-berry" asp-controller="Home" asp-action="Results" asp-route-id="@Model.Id">
+                    צפייה בתפקידים המתאימים לי
+                </a>
+            }
+        }
+        <a class="btn btn-outline-secondary rounded-3 px-3 py-2" asp-controller="Corps" asp-action="Index">
+            עיון בכל החילות והתפקידים
+        </a>
     </div>
 </div>

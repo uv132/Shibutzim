@@ -55,4 +55,6 @@ public class MilitaryRole
 
     [Display(Name = "מילות מפתח")]
     public List<Keyword> Keywords { get; set; } = new();
+
+    public int MinProfile { get; set; } = 0; // פרופיל רפואי מינימלי נדרש לתפקיד
 }

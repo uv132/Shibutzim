@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Shibutzim.Data;
 
 namespace Shibutzim.Controllers
@@ -13,12 +14,17 @@ namespace Shibutzim.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _env;
+        private readonly IConfiguration _configuration;
         private readonly PasswordHasher<Candidate> _passwordHasher = new();
 
-        public AccountController(ApplicationDbContext context, IWebHostEnvironment env)
+        public AccountController(
+            ApplicationDbContext context,
+            IWebHostEnvironment env,
+            IConfiguration configuration)
         {
             _context = context;
             _env = env;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -70,31 +76,28 @@ namespace Shibutzim.Controllers
             HttpContext.Session.SetInt32("CandidateId", candidate.Id);
             HttpContext.Session.SetString("CandidateName", candidate.FullName);
 
-            if (candidate.IsAuthorized)
-                HttpContext.Session.SetString("IsAuthorized", "true");
-            else
-                HttpContext.Session.Remove("IsAuthorized");
+            return RedirectToAction("Index", "Home");
 
-            if (candidate.Dapar > 0)
-            {
-                return RedirectToAction("Results", "Home", new { id = candidate.Id });
-            }
 
             return RedirectToAction("Questionnaire", "Home", new { id = candidate.Id });
+        
         }
 
-        // 2. יצירת משתמש חדש
+        // 2. יצירת משתמש חדש (כולל אפשרות להרשמה כמורשה)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(
             string fullName,
             string email,
             string password,
-            string confirmPassword)
+            string confirmPassword,
+            bool isAuthorized = false,
+            string? authorizedCode = null)
         {
             ViewBag.ActiveTab = "register";
             ViewBag.RegisterFullName = fullName;
             ViewBag.RegisterEmail = email;
+            ViewBag.RegisterIsAuthorized = isAuthorized;
 
             if (string.IsNullOrWhiteSpace(fullName) ||
                 string.IsNullOrWhiteSpace(email) ||
@@ -123,6 +126,23 @@ namespace Shibutzim.Controllers
                 return View("Login");
             }
 
+            if (isAuthorized)
+            {
+                var expectedCode = _configuration["Auth:AuthorizedCode"];
+                if (string.IsNullOrWhiteSpace(expectedCode))
+                {
+                    ViewBag.Error = "קוד המורשה אינו מוגדר במערכת (appsettings.json).";
+                    return View("Login");
+                }
+
+                if (string.IsNullOrWhiteSpace(authorizedCode) ||
+                    !TokenMatches(HashToken(expectedCode.Trim()), authorizedCode.Trim()))
+                {
+                    ViewBag.Error = "קוד מורשה שגוי. לא ניתן להירשם כמשתמש מורשה.";
+                    return View("Login");
+                }
+            }
+
             if (await _context.Candidates.AnyAsync(c => c.Email == normalizedEmail))
             {
                 ViewBag.Error = "כבר קיים חשבון הרשום עם כתובת האימייל הזו.";
@@ -133,7 +153,7 @@ namespace Shibutzim.Controllers
             {
                 FullName = fullName.Trim(),
                 Email = normalizedEmail,
-                IsAuthorized = false
+                IsAuthorized = isAuthorized
             };
             candidate.PasswordHash = _passwordHasher.HashPassword(candidate, password);
 
@@ -142,8 +162,14 @@ namespace Shibutzim.Controllers
 
             HttpContext.Session.SetInt32("CandidateId", candidate.Id);
             HttpContext.Session.SetString("CandidateName", candidate.FullName);
-            HttpContext.Session.Remove("IsAuthorized");
 
+            if (candidate.IsAuthorized)
+            {
+                HttpContext.Session.SetString("IsAuthorized", "true");
+                return RedirectToAction("Inbox", "Home");
+            }
+
+            HttpContext.Session.Remove("IsAuthorized");
             return RedirectToAction("Questionnaire", "Home", new { id = candidate.Id });
         }
 

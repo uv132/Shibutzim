@@ -79,6 +79,9 @@ namespace Shibutzim.Migrations
                     b.Property<int>("PersistenceScore")
                         .HasColumnType("int");
 
+                    b.Property<int>("Profile")
+                        .HasColumnType("int");
+
                     b.Property<int>("SpatialPerceptionScore")
                         .HasColumnType("int");
 
@@ -187,6 +190,9 @@ namespace Shibutzim.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("MinPersistenceScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinProfile")
                         .HasColumnType("int");
 
                     b.Property<int>("MinSpatialPerceptionScore")

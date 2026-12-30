@@ -1,10 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Shibutzim.Data;
+using Shibutzim.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new RequireLoginFilter());
+});
 builder.Services.AddSession();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -18,7 +22,6 @@ using (var scope = app.Services.CreateScope())
     var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     context.Database.Migrate();
 
-    // 1. מילות מפתח
     // 1. מילות מפתח (מוסיף אוטומטית רק את אלו שעדיין לא קיימות במסד הנתונים)
     var allKeywords = new[]
     {
@@ -598,6 +601,62 @@ using (var scope = app.Services.CreateScope())
         );
         context.SaveChanges();
     }
+
+    // 4. עדכון פרופיל מינימלי לתפקידים שטרם הוגדר להם MinProfile
+    var rolesNeedingProfile = context.MilitaryRoles.Where(r => r.MinProfile == 0).ToList();
+    if (rolesNeedingProfile.Any())
+    {
+        var defaultMinProfiles = new Dictionary<string, int>
+        {
+            // חיל המודיעין (אמ"ן)
+            ["חוקרת מודיעין"] = 45,
+            ["מפענחת תצלומי אוויר (תצ\"א)"] = 45,
+            ["מאזינה / אלחוטנית (8200)"] = 45,
+            ["מש\"קית ביטחון מידע (ב\"מ)"] = 45,
+
+            // חיל התקשוב וההגנה בסב"ר
+            ["תוכניתנית (בסמ\"ח)"] = 45,
+            ["מגנת סייבר"] = 45,
+            ["מנהלת רשת (מר\"מ)"] = 45,
+            ["טכנאית מערכות תקשוב (טמ\"מ)"] = 64,
+
+            // חיל האוויר והחלל
+            ["בקרית טיסה"] = 64,
+            ["פקחית טיסה"] = 64,
+            ["מדריכת סימולטור"] = 64,
+            ["חוקרת מודיעין אוויר"] = 45,
+
+            // חיל הים
+            ["בקרית שליטה ימית (בקש\"ית)"] = 64,
+            ["לוחמת סנפיר"] = 82,
+
+            // חיל הגנת הגבולות ולוחמה
+            ["לוחמת חי\"ר גבולות (קרקל/אריות הירדן וכו')"] = 72,
+            ["תצפיתנית"] = 64,
+            ["לוחמת פלח\"ץ (פיקוד העורף)"] = 72,
+
+            // חיל החינוך והנוער / הדרכה
+            ["מדריכת חי\"ר / שריון / תותחנים"] = 72,
+            ["מ\"כית (מפקדת כיתה)"] = 72,
+            ["מש\"קית חינוך"] = 45,
+
+            // חיל השלישות ומשאבי האנוש
+            ["מש\"קית ת\"ש (תנאי שירות)"] = 45,
+            ["מאבחנת פסיכוטכנית"] = 45,
+            ["מש\"קית שלישות / משאבי אנוש"] = 45,
+            ["פקידה / עוזרת מפקד (לו\"ז)"] = 45,
+
+            // חיל הרפואה
+            ["פרמדיקית"] = 72,
+            ["חובשת כללית / קרבית"] = 64
+        };
+
+        foreach (var role in rolesNeedingProfile)
+        {
+            role.MinProfile = defaultMinProfiles.TryGetValue(role.RoleName, out var minP) ? minP : 45;
+        }
+        context.SaveChanges();
+    }
 }
 
 // Configure the HTTP request pipeline.
@@ -617,5 +676,6 @@ app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-pattern: "{controller=Account}/{action=Login}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
 app.Run();
